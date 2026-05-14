@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Institution {
+  id                  String         @id @default(cuid())
+  institutionName     String
+  institutionCode     String         @unique
+  institutionSlug     String         @unique
+  logoUrl             String?
+  faviconUrl          String?
+  loginBackgroundUrl  String?
+  primaryColor        String         @default("#3B82F6")
+  secondaryColor      String         @default("#10B981")
+  status              String         @default("PENDING")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  users         User[]
+  departments   Department[]
+  notifications Notification[]
+  analytics     Analytics[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String
+  username     String
+  password     String
+  firstName    String
+  lastName     String
+  role         String   @default("STAFF")
+  isActive     Boolean  @default(true)
+  lastLoginAt  DateTime?
+
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([email, institutionId])
+  @@unique([username, institutionId])
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String
+  code      String
+  isActive  Boolean  @default(true)
+
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([code, institutionId])
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  title       String
+  message     String
+  type        String   @default("INFO")
+  priority    String   @default("NORMAL")
+  targetRoles String   @default("[]")
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Analytics {
+  id                String   @id @default(cuid())
+  date              DateTime @default(now())
+  totalNotifications Int      @default(0)
+  totalUsers        Int      @default(0)
+  activeUsers       Int      @default(0)
+  storageUsedMB     Float    @default(0)
+  notificationsSent Int      @default(0)
+  notificationsRead Int      @default(0)
+
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, institutionId])
+}
